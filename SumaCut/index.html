@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Save Cut</title>
+<style>
+:root{--acc:#1473e6;--btn:#4a4a4a;--bg:#323232}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;padding:12px;overflow:auto;background:var(--bg);color:#ddd;font:12px "Segoe UI",sans-serif}
+button{width:100%;margin-bottom:8px;padding:9px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
+button.g{background:var(--btn);font-weight:400;padding:6px}
+button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px}
+header button{width:auto;margin:0 0 0 auto;padding:4px 9px;font-size:15px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-bottom:12px}
+nav button{min-width:0;margin:0;padding:12px 4px;border:1px solid #555;border-radius:8px;background:var(--btn);color:#ccc;font-size:12px;font-weight:600}
+nav button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row b{font-weight:400;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{width:22px;height:14px;flex:none;border:1px solid #888}
+input,select{flex:0 1 100px;min-width:0;background:#262626;color:#eee;border:1px solid #666;border-radius:3px;padding:3px}
+input[type=color]{padding:0;height:24px;width:44px;flex:none}
+#set{margin-bottom:12px;padding:10px;border:1px solid #555;border-radius:8px}
+#st{white-space:pre-wrap;color:#bbb;margin-top:8px}
+[hidden]{display:none!important}
+input[type=checkbox]{flex:none;width:auto}
+</style></head><body>
+<header><img src="icons/s.png" alt=""><strong>Save Cut</strong><button class="g" id="gear" aria-label="Cài đặt" aria-expanded="false">⚙</button></header>
+<div id="set" hidden>
+  <div id="uirows"></div>
+  <button class="g" id="uidef">Màu giao diện mặc định</button>
+  <div id="ver"></div>
+  <button class="g" id="r">Cập nhật phiên bản</button>
+</div>
+<nav role="tablist">
+<button role="tab" id="t-suma" aria-selected="true">CUT SUMA</button>
+<button role="tab" id="t-saga" aria-selected="false">CUT SAGA-AVT</button>
+<button role="tab" id="t-k8" aria-selected="false">CUT K8-AVT</button>
+<button role="tab" id="t-add" aria-selected="false">ADD ỐC K8-AVT</button>
+</nav>
+<section id="p-suma"><div id="list"></div><div id="codes"></div>
+<button class="g" id="scan">Kiểm tra line CUT</button>
+<div id="found"></div>
+<button class="g" id="def">Về mã mặc định</button></section>
+<section id="p-saga" hidden><div id="list-saga"></div>
+<button class="g" id="sp-scan">Tách line CUT</button><div id="sp-found"></div>
+<button id="sp-ok" hidden>Xác nhận tách Layer</button></section>
+<section id="p-k8" hidden>
+<button class="g" id="k8-scan">Kiểm tra line CUT</button><div id="k8-found"></div>
+<button id="k8-ok" hidden>Xác nhận tách và lưu .AI</button></section>
+<div id="st">Sẵn sàng.</div>
+<script src="config.js"></script>
+<script>
+var cep=window.__adobe_cep__;
+var root=decodeURI(cep.getSystemPath('extension')).replace(/^file:\/{1,3}/,'');
+var NAMES=['Regmark','Thru-cut','Crease','Score'],ORDER=[0,2,1,3];
+var DEF=['231f20','ed1c24','00a651','be1e2d'];
+var UIDEF={acc:'#1473e6',btn:'#4a4a4a',bg:'#323232'};
+var cfg={hex:DEF.slice(),map:{}},ui={acc:UIDEF.acc,btn:UIDEF.btn,bg:UIDEF.bg};
+try{var s=JSON.parse(localStorage.getItem('sumaCfg'));if(s&&s.hex&&s.map)cfg=s;}catch(e){}
+try{var u=JSON.parse(localStorage.getItem('sumaUi'));if(u)for(var k in u)ui[k]=u[k];}catch(e){}
+function el(id){return document.getElementById(id);}
+function save(){try{localStorage.setItem('sumaCfg',JSON.stringify(cfg,function(k,v){return v===-2?undefined:v;}));}catch(e){}}
+function saveUi(){try{localStorage.setItem('sumaUi',JSON.stringify(ui));}catch(e){}}
+function applyUi(){var r=document.documentElement.style;r.setProperty('--acc',ui.acc);r.setProperty('--btn',ui.btn);r.setProperty('--bg',ui.bg);}
+function fit(){
+  try{
+    var h=el('st').getBoundingClientRect().bottom+window.pageYOffset+14;
+    cep.resizeContent(Math.max(window.innerWidth,260),Math.min(Math.ceil(h),screen.availHeight-120));
+  }catch(e){}
+}
+function row(hex,text,control){
+  var d=document.createElement('div'),i=document.createElement('i'),b=document.createElement('b');
+  d.className='row';i.className='sw';i.style.background='#'+hex;b.textContent=text;
+  d.appendChild(i);d.appendChild(b);d.appendChild(control);return d;
+}
+// cài đặt: màu giao diện
+function uiRows(){
+  el('uirows').textContent='';
+  [['acc','Màu nút chính, ô đang chọn'],['btn','Màu nút phụ, ô chưa chọn'],['bg','Màu nền']].forEach(function(o){
+    var x=document.createElement('input'),d=document.createElement('div'),b=document.createElement('b');
+    x.type='color';x.value=ui[o[0]];x.setAttribute('aria-label',o[1]);
+    x.oninput=function(){ui[o[0]]=x.value;applyUi();saveUi();};
+    d.className='row';b.textContent=o[1];d.appendChild(b);d.appendChild(x);el('uirows').appendChild(d);
+  });
+}
+el('gear').onclick=function(){
+  var h=el('set').hidden;el('set').hidden=!h;el('gear').setAttribute('aria-expanded',String(h));fit();
+};
+el('uidef').onclick=function(){ui={acc:UIDEF.acc,btn:UIDEF.btn,bg:UIDEF.bg};saveUi();applyUi();uiRows();};
+// ---- cập nhật phiên bản từ GitHub ----
+function ev(code){return new Promise(function(res){cep.evalScript(code,res);});}
+function js(x){return JSON.stringify(x).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
+function after(msg){try{sessionStorage.setItem('sumaMsg',msg);}catch(e){}location.reload();}
+function safePath(p){return typeof p==='string'&&/^[A-Za-z0-9_][A-Za-z0-9_\-.\/]*$/.test(p)&&p.indexOf('..')<0&&/\.(html|jsx|js|xml|png|json|txt)$/i.test(p);}
+function localVersion(){
+  return ev('(function(){try{var f=new File('+js(root+'/update.json')+');f.encoding="UTF-8";f.open("r");var t=f.read();f.close();return t;}catch(e){return "";}})()')
+    .then(function(t){try{return JSON.parse(String(t).replace(/^\uFEFF/,'')).version||'';}catch(e){return '';}});
+}
+function writeFile(rel,content,bin){
+  return ev('(function(){try{var r='+js(root)+',p='+js(rel)+',c='+js(content)+';'+
+    'function mk(d){if(d.exists)return;if(d.parent&&!d.parent.exists)mk(d.parent);d.create();}'+
+    'var f=new File(r+"/"+p);mk(f.parent);f.encoding="'+(bin?'BINARY':'UTF-8')+'";f.open("w");f.write(c);f.close();return "OK";}catch(e){return "ERR "+e.message;}})()')
+    .then(function(r){if(r!=='OK')throw new Error('Không ghi được '+rel+': '+r);});
+}
+async function getBin(url){
+  var b=new Uint8Array(await (await fetch(url,{cache:'no-store'})).arrayBuffer()),s='';
+  for(var i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+  return s;
+}
+async function doUpdate(){
+  if(typeof UPDATE==='undefined'||!UPDATE.repo||/OWNER/.test(UPDATE.repo)){el('st').textContent='Chưa cấu hình kho GitHub trong file config.js.';return;}
+  var btn=el('r');btn.disabled=true;el('st').textContent='Đang kiểm tra phiên bản mới...';
+  try{
+    var base='https://raw.githubusercontent.com/'+UPDATE.repo+'/'+(UPDATE.branch||'main')+'/SumaCut/';
+    var rm=await fetch(base+'update.json?t='+Date.now(),{cache:'no-store'});
+    if(!rm.ok)throw new Error('Không tải được update.json (HTTP '+rm.status+'). Kiểm tra tên kho và nhánh, kho phải để công khai.');
+    var raw=(await rm.text()).replace(/^\uFEFF/,''),meta=JSON.parse(raw),local=await localVersion();
+    if(!meta.version||!Array.isArray(meta.files))throw new Error('File update.json không hợp lệ.');
+    if(meta.version===local){after('Đang là bản mới nhất ('+local+').');return;}
+    var files=meta.files.filter(function(f){return f!=='update.json';});
+    if(files.length>300||!files.every(safePath))throw new Error('Danh sách file cập nhật không hợp lệ.');
+    var got=[];
+    for(var i=0;i<files.length;i++){
+      el('st').textContent='Đang tải '+(i+1)+'/'+files.length+': '+files[i];
+      var url=base+files[i].split('/').map(encodeURIComponent).join('/')+'?v='+encodeURIComponent(meta.version),bin=/\.png$/i.test(files[i]);
+      if(bin)got.push([files[i],await getBin(url),true]);
+      else{var r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('Không tải được '+files[i]+' (HTTP '+r.status+')');got.push([files[i],await r.text(),false]);}
+    }
+    for(var k=0;k<got.length;k++)await writeFile(got[k][0],got[k][1],got[k][2]);
+    await writeFile('update.json',raw,false); // ghi cuối cùng: lỗi giữa chừng thì lần sau sẽ cập nhật lại
+    after('Đã cập nhật '+(local||'?')+' → '+meta.version+'.'+(meta.restart?' Hãy khởi động lại Illustrator để áp dụng đầy đủ.':''));
+  }catch(e){el('st').textContent='Lỗi cập nhật: '+e.message;btn.disabled=false;}
+}
+el('r').onclick=doUpdate;
+try{var sm=sessionStorage.getItem('sumaMsg');if(sm){sessionStorage.removeItem('sumaMsg');el('st').textContent=sm;}}catch(e){}
+localVersion().then(function(v){el('ver').textContent='Phiên bản: '+(v||'chưa rõ');});
+// tab
+var TABS=['suma','saga','k8'];
+TABS.forEach(function(n){
+  el('t-'+n).onclick=function(){
+    TABS.forEach(function(m){el('p-'+m).hidden=m!==n;el('t-'+m).setAttribute('aria-selected',String(m===n));});
+    fit();
+  };
+});
+// mã màu CUT SUMA
+function codes(){
+  el('codes').textContent='';
+  ORDER.forEach(function(n){
+    var x=document.createElement('input');x.value=cfg.hex[n];x.maxLength=7;x.setAttribute('aria-label','Mã màu '+NAMES[n]);
+    x.onchange=function(){
+      var v=x.value.trim().replace('#','');
+      if(!/^[0-9a-fA-F]{6}$/.test(v)){el('st').textContent='Mã màu phải gồm 6 ký tự 0-9, a-f.';x.value=cfg.hex[n];return;}
+      cfg.hex[n]=v;cfg.map={};el('found').textContent='';save();codes();
+      el('st').textContent='Đã lưu mã '+v+' cho '+NAMES[n]+'.';
+    };
+    el('codes').appendChild(row(cfg.hex[n],NAMES[n],x));
+  });
+}
+function run(file,action,done,extra){
+  el('st').textContent='Đang chạy...';
+  var c={action:action,map:cfg.map,extra:extra||null,hex:cfg.hex.map(function(h){return h.toLowerCase();})};
+  var code='(function(){try{$.global.SUMA_CFG='+JSON.stringify(c)+';$.global.SUMA_MSG="";'+
+    'app.userInteractionLevel=UserInteractionLevel.DISPLAYALERTS;'+
+    'function rd(p){var f=new File(p);f.encoding="UTF-8";f.open("r");var t=f.read();f.close();return t.charCodeAt(0)===65279?t.substr(1):t;}'+
+    'var t=rd(decodeURIComponent('+JSON.stringify(file)+'));'+
+    'if(t.indexOf("USES_LIB")>=0)eval(rd('+JSON.stringify(root+'/jsx/lib.jsx')+'));'+
+    'eval(t);return $.global.SUMA_MSG||"Đã chạy xong.";}'+
+    'catch(e){return "Lỗi: "+e.message+" (dòng "+e.line+")";}})()';
+  cep.evalScript(code,done||function(r){el('st').textContent=r;});
+}
+// bảng chọn xử lý cho từng màu line (dùng cho CUT SAGA-AVT và CUT K8-AVT)
+function lineTable(file,box,okBtn,opts,defFn){
+  var role={};
+  run(encodeURIComponent(file),'scan',function(r){
+    box.textContent='';okBtn.hidden=true;
+    if(r.indexOf('SCAN|')!==0){el('st').textContent=r;return;}
+    var parts=r.split('|'),rows=(parts[2]||'').split(';').filter(Boolean);
+    el('st').textContent=rows.length?'Có '+parts[1]+' artboard. Chọn xử lý cho từng màu line.':'Không thấy line nào.';
+    rows.forEach(function(it){
+      var p=it.split(','),sel=document.createElement('select');
+      opts.forEach(function(o){sel.add(new Option(o[1],o[0]));});
+      role[p[0]]=defFn(p[0]);sel.value=role[p[0]];
+      sel.onchange=function(){role[p[0]]=Number(sel.value);};
+      box.appendChild(row(p[0],p[0]+' ('+p[1]+' line)',sel));
+    });
+    okBtn.hidden=!rows.length;fit();
+  });
+  okBtn.onclick=function(){run(encodeURIComponent(file),'run',function(r){el('st').textContent=r;},{roles:role});};
+}
+el('t-add').onclick=function(){run(encodeURIComponent(root+'/jsx/add_marks.jsx'),'');};
+el('sp-scan').onclick=function(){
+  lineTable(root+'/jsx/saga_split.jsx',el('sp-found'),el('sp-ok'),[[0,'Bỏ qua'],[1,'Tách Layer']],function(){return 0;});
+};
+el('k8-scan').onclick=function(){
+  lineTable(root+'/jsx/k8.jsx',el('k8-found'),el('k8-ok'),[[0,'Bỏ qua'],[2,'Đường Cắt'],[1,'Đường Bế']],
+    function(h){return h==='ed1c24'?2:(h==='00a651'?1:0);});
+};
+el('scan').onclick=function(){
+  run(encodeURIComponent(root+'/tools/01_cut_suma.jsx'),'scan',function(r){
+    el('found').textContent='';
+    if(r.indexOf('SCAN|')!==0){el('st').textContent=r;return;}
+    var items=r.slice(5).split(';').filter(Boolean);
+    el('st').textContent=items.length?'Chọn layer cho từng màu rồi bấm Lưu.':'Không thấy line nào trên artboard đang chọn.';
+    items.forEach(function(it){
+      var p=it.split(','),sel=document.createElement('select');
+      [[-2,'Bỏ qua'],[0,'Regmark'],[2,'Crease'],[1,'Thru-cut'],[3,'Score']].forEach(function(o){sel.add(new Option(o[1],o[0]));});
+      if(p[3]==='-1')p[3]='-2';
+      sel.value=p[3];cfg.map[p[0]]=Number(p[3]);
+      sel.onchange=function(){cfg.map[p[0]]=Number(sel.value);save();};
+      var n=[];if(+p[1])n.push(p[1]+' line');if(+p[2])n.push(p[2]+' ốc');
+      el('found').appendChild(row(p[0],p[0]+' ('+n.join(', ')+')',sel));
+    });
+    save();fit();
+  });
+};
+el('def').onclick=function(){cfg={hex:DEF.slice(),map:{}};save();codes();el('found').textContent='';el('st').textContent='Đã về mã mặc định.';};
+applyUi();uiRows();codes();
+cep.evalScript('$.evalFile(new File('+JSON.stringify(root+'/jsx/host.jsx')+'));listTools('+JSON.stringify(root)+')',function(res){
+  if(!res||res==='EvalScript error.'){el('st').textContent='Không đọc được thư mục tools.';return;}
+  res.split('\n').forEach(function(line){
+    var p=line.split('|'),b=document.createElement('button'),base=decodeURIComponent(p[0]).split(/[\\\/]/).pop();
+    b.textContent=decodeURIComponent(p[1]);
+    b.onclick=function(){run(p[0],'');};
+    el(/saga/i.test(base)?'list-saga':'list').appendChild(b);
+  });
+  setTimeout(fit,100);
+});
+</script></body></html>

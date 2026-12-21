@@ -1,0 +1,17 @@
+{
+  "version": "1.2.0",
+  "restart": false,
+  "files": [
+    "CSXS/manifest.xml",
+    "config.js",
+    "icons/s.png",
+    "index.html",
+    "jsx/add_marks.jsx",
+    "jsx/host.jsx",
+    "jsx/k8.jsx",
+    "jsx/lib.jsx",
+    "jsx/saga_split.jsx",
+    "tools/01_cut_suma.jsx",
+    "tools/03_cut_saga.jsx"
+  ]
+}
