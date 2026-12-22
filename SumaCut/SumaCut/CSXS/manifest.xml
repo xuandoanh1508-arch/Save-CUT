@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="6.0" ExtensionBundleId="com.suma.cutexport" ExtensionBundleVersion="1.2.1">
+  <ExtensionList><Extension Id="com.suma.cutexport.panel2" Version="1.0.0"/></ExtensionList>
+  <ExecutionEnvironment>
+    <HostList><Host Name="ILST" Version="[24.0,99.9]"/></HostList>
+    <LocaleList><Locale Code="All"/></LocaleList>
+    <RequiredRuntimeList><RequiredRuntime Name="CSXS" Version="9.0"/></RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList><Extension Id="com.suma.cutexport.panel2"><DispatchInfo>
+    <Resources><MainPath>./index.html</MainPath><ScriptPath>./jsx/host.jsx</ScriptPath></Resources>
+    <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+    <UI><Type>Panel</Type><Menu>Save Cut</Menu>
+      <Geometry><Size><Width>260</Width><Height>480</Height></Size><MaxSize><Width>2000</Width><Height>2000</Height></MaxSize><MinSize><Width>160</Width><Height>120</Height></MinSize></Geometry><Icons><Icon Type="Normal">./icons/s.png</Icon><Icon Type="RollOver">./icons/s.png</Icon><Icon Type="DarkNormal">./icons/s.png</Icon><Icon Type="DarkRollOver">./icons/s.png</Icon></Icons></UI>
+  </DispatchInfo></Extension></DispatchInfoList>
+</ExtensionManifest>
