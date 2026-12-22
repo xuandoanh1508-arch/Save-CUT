@@ -125,12 +125,12 @@ function scanRows(lines) {
 }
 // t\u1ea1o trang m\u1edbi c\u00f9ng kh\u1ed5 artboard: Layer 1 (xanh, kh\u00f3a) c\u00f3 4 \u1ed1c, Layer 2 (\u0111\u1ecf) c\u00f3 line + tam gi\u00e1c
 // 4 \u1ed1c \u0111\u01b0\u1eddng k\u00ednh 5 mm (m\u00e9p \u1ed1c c\u00e1ch m\u00e9p artboard 6.5 mm) v\u00e0o l1, tam gi\u00e1c \u0111\u1ecbnh h\u01b0\u1edbng v\u00e0o l2
-function addMarks(r, l1, l2) {
+function addMarks(r, l1, l2, n) {
   var i;
   var d = 5 * MM, off = 6.5 * MM;
   var pts = [[r[0] + off, r[1] - off], [r[2] - off - d, r[1] - off], [r[0] + off, r[3] + off + d], [r[2] - off - d, r[3] + off + d]];
   var grp = l1.groupItems.add();
-  grp.name = "MarkLine1";
+  grp.name = "MarkLine" + (n || 1);
   for (i = 0; i < 4; i++) {
     var e = grp.pathItems.ellipse(pts[i][1], pts[i][0], d, d);
     e.name = "MKLINE"; e.stroked = false; e.filled = true; e.fillColor = rgb(35, 31, 32);
